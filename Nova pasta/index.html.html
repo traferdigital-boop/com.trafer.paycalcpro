@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PayCalc Pro</title>
+    <meta name="theme-color" content="#0a304b">
+    <meta name="description" content="Cronômetro de honorários com cálculo em tempo real">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon-512.png" sizes="512x512">
+    <link rel="apple-touch-icon" href="icon-512.png">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap');
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Inter',sans-serif;background:#0a304b;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:15px;}
+        .card{background:rgba(255,255,255,0.06);backdrop-filter:blur(12px);border-radius:24px;width:100%;max-width:420px;padding:40px 28px;text-align:center;border:1px solid rgba(255,255,255,0.1);box-shadow:0 20px 50px rgba(0,0,0,0.4);}
+        h2{font-size:26px;font-weight:800;margin-bottom:8px;}
+        p{font-size:15px;color:#bbb;line-height:1.5;margin-bottom:30px;}
+        .tempo-label{font-size:16px;color:#ccc;margin-bottom:6px;font-weight:600;}
+        .tempo{font-size:58px;font-weight:800;letter-spacing:-2px;color:#fff;margin:10px 0 25px;font-variant-numeric:tabular-nums;}
+        .valor-label{font-size:16px;color:#ccc;margin:22px 0 6px;font-weight:600;}
+        .valor{font-size:38px;font-weight:800;color:#1DB954;}
+        .liquido{font-size:32px;font-weight:800;color:#00cc66;margin:12px 0 30px;}
+        label{display:block;text-align:left;font-size:15px;font-weight:600;color:#ccc;margin:22px 0 8px;}
+        input{width:100%;padding:18px;font-size:19px;text-align:center;background:rgba(255,255,255,0.08);border:2px solid #2a5d84;border-radius:14px;color:white;}
+        input:focus{outline:none;border-color:#0c6ef1;}
+        .botoes{display:flex;gap:16px;margin-top:35px;}
+        button{flex:1;padding:20px;font-size:19px;font-weight:700;border:none;border-radius:16px;cursor:pointer;transition:all .25s;}
+        button:active{transform:translateY(3px);}
+        #btnIniciar{background:#0c6ef1;color:white;}
+        #btnIniciar.parado{background:#ff751f !important;}
+        #btnResetar{background:#ff3131;color:white;}
+        #btnCopiar{background:#00cc66;color:white;margin-top:16px;width:100%;}
+        .historico{margin-top:40px;text-align:left;font-size:14px;max-height:200px;overflow-y:auto;background:rgba(0,0,0,0.2);border-radius:12px;padding:12px;}
+        .sessao{padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.1);}
+        .rodape{margin-top:50px;font-size:14px;color:#bbb;}
+        .rodape a{color:#00cc66;text-decoration:none;font-weight:700;}
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>PayCalc Pro</h2>
+    <p>Cronômetro de honorários com cálculo em tempo real</p>
+    <div class="tempo-label">Tempo Decorrido</div>
+    <div class="tempo" id="tempo">00:00:00<span class="milissegundos">,00</span></div>
+    <div class="valor-label">Valor Bruto</div>
+    <div class="valor" id="bruto">R$ 0,00</div>
+    <div class="valor-label">Valor Líquido</div>
+    <div class="liquido" id="liquido">R$ 0,00</div>
+    <label>Valor por Hora (R$)</label>
+    <input type="number" id="valorHora" value="150" step="0.01" min="0">
+    <label>Impostos e taxas (%) – opcional</label>
+    <input type="number" id="impostos" value="20" step="0.01" min="0" max="100">
+    <div class="botoes">
+        <button id="btnIniciar">Iniciar</button>
+        <button id="btnResetar">Resetar</button>
+    </div>
+    <button id="btnCopiar">Copiar Relatório</button>
+    <div class="historico" id="historico"></div>
+    <div class="rodape">
+        Desenvolvido por Trafer Digital<br>
+        <a href="https://traferdigital.com.br/privacy.html" target="_blank">Política de Privacidade</a>
+    </div>
+</div>
+
+<script>
+    // Todo o JS que você já tinha (100% igual, só compactado pra caber aqui)
+    let inicio=0,offset=0,correndo=false,ultimaHoraNotificada=-1;
+    const tempoEl=document.getElementById('tempo'),brutoEl=document.getElementById('bruto'),liquidoEl=document.getElementById('liquido'),
+          btnIniciar=document.getElementById('btnIniciar'),btnResetar=document.getElementById('btnResetar'),btnCopiar=document.getElementById('btnCopiar'),
+          inputValorHora=document.getElementById('valorHora'),inputImpostos=document.getElementById('impostos'),historicoEl=document.getElementById('historico');
+
+    function atualizarDisplay(){const d=correndo?offset+(Date.now()-inicio):offset;
+        const h=Math.floor(d/36e5),m=Math.floor(d%36e5/6e4),s=Math.floor(d%6e4/1e3),ms=Math.floor(d%1e3/10);
+        tempoEl.innerHTML=`${String(h).padStart(2,0)}:${String(m).padStart(2,0)}:${String(s).padStart(2,0)}<span class="milissegundos">,${String(ms).padStart(2,0)}</span>`;
+        const v=parseFloat(inputValorHora.value)||0,i=parseFloat(inputImpostos.value)||0,
+              bruto=(d/36e5)*v,liquido=i>0?bruto*(1-i/100):bruto;
+        brutoEl.textContent=bruto.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+        liquidoEl.textContent=liquido.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    }
+    function loop(){if(correndo){atualizarDisplay();requestAnimationFrame(loop);}}
+    function salvar(){localStorage.setItem('paycalc_pro',JSON.stringify({offset:correndo?offset+(Date.now()-inicio):offset,correndo,valorHora:inputValorHora.value,impostos:inputImpostos.value}));}
+    function carregar(){const s=localStorage.getItem('paycalc_pro');if(s){const d=JSON.parse(s);offset=d.offset||0;correndo=d.correndo||false;inputValorHora.value=d.valorHora||150;inputImpostos.value=d.impostos||20;
+        if(correndo){inicio=Date.now()-d.offset+offset;btnIniciar.textContent="Pausar";btnIniciar.classList.add('parado');loop();}atualizarDisplay();}}
+    btnIniciar.onclick=()=>{if(!correndo){inicio=Date.now();correndo=true;btnIniciar.textContent="Pausar";btnIniciar.classList.add('parado');loop();}
+        else{offset+=Date.now()-inicio;correndo=false;btnIniciar.textContent="Iniciar";btnIniciar.classList.remove('parado');}salvar();};
+    btnResetar.onclick=()=>{if(correndo){offset+=Date.now()-inicio;correndo=false;}offset=0;btnIniciar.textContent="Iniciar";btnIniciar.classList.remove('parado');atualizarDisplay();salvar();};
+    btnCopiar.onclick=()=>{const texto=`PayCalc Pro\nTempo: ${tempoEl.textContent}\nBruto: ${brutoEl.textContent}\nLíquido: ${liquidoEl.textContent}\nHora: R$ ${inputValorHora.value}\nImpostos: ${inputImpostos.value}%`;
+        navigator.clipboard.writeText(texto).then(()=>{btnCopiar.textContent="Copiado!";setTimeout(()=>btnCopiar.textContent="Copiar Relatório",2000);});};
+    [inputValorHora,inputImpostos].forEach(i=>i.addEventListener('input',()=>{atualizarDisplay();salvar();}));
+    setInterval(()=>salvar(),5000);carregar();
+    if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
