@@ -1,0 +1,13 @@
+{
+  "name": "PayCalc Pro – Calculadora de Honorários",
+  "short_name": "PayCalc Pro",
+  "description": "Cronômetro profissional com cálculo automático de honorários",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a304b",
+  "theme_color": "#0a304b",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable any" }
+  ]
+}
